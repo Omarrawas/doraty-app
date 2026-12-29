@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+
 import 'supabase_service.dart';
 import '../../models/chapter.dart';
 import '../../models/payment_account.dart';
@@ -36,9 +38,9 @@ class DatabaseService {
   bool _isUuid(String? id) {
     if (id == null || id.isEmpty) return false;
     return RegExp(
-            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-            caseSensitive: false)
-        .hasMatch(id);
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false,
+    ).hasMatch(id);
   }
 
   /// Helper to ensure avatar URLs are full URLs
@@ -59,16 +61,19 @@ class DatabaseService {
   // ==================== CATEGORIES (NEW) ====================
   // Added CRUD for admin management
 
-  Future<List<Map<String, dynamic>>> getCategories(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getCategories({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: 'categories_all',
       forceRefresh: forceRefresh,
       duration: const Duration(hours: 1),
       fetcher: () async {
         try {
-          final response =
-              await _client.from('categories').select().order('name');
+          final response = await _client
+              .from('categories')
+              .select()
+              .order('name');
           return SafeParser.safeMapList(response);
         } catch (e) {
           debugPrint('Error getting categories: $e');
@@ -273,8 +278,9 @@ class DatabaseService {
   // ==================== BUNDLES (NEW) ====================
 
   /// Get all bundles with their associated courses
-  Future<List<Map<String, dynamic>>> getBundles(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getBundles({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: 'bundles_all',
       forceRefresh: forceRefresh,
@@ -286,8 +292,9 @@ class DatabaseService {
               .from('bundles')
               .select()
               .order('created_at', ascending: false);
-          final List<Map<String, dynamic>> bundles =
-              SafeParser.safeMapList(response);
+          final List<Map<String, dynamic>> bundles = SafeParser.safeMapList(
+            response,
+          );
 
           // For each bundle, fetch course IDs and full course details
           final List<Map<String, dynamic>> enrichedBundles = [];
@@ -345,10 +352,7 @@ class DatabaseService {
 
       if (courseIds.isNotEmpty) {
         final links = courseIds
-            .map((cid) => {
-                  'bundle_id': bundleId,
-                  'course_id': cid,
-                })
+            .map((cid) => {'bundle_id': bundleId, 'course_id': cid})
             .toList();
         await _client.from('bundle_courses').insert(links);
       }
@@ -390,10 +394,7 @@ class DatabaseService {
         await _client.from('bundle_courses').delete().eq('bundle_id', id);
         if (courseIds.isNotEmpty) {
           final links = courseIds
-              .map((cid) => {
-                    'bundle_id': id,
-                    'course_id': cid,
-                  })
+              .map((cid) => {'bundle_id': id, 'course_id': cid})
               .toList();
           await _client.from('bundle_courses').insert(links);
         }
@@ -421,7 +422,8 @@ class DatabaseService {
 
   /// Get bundles that contain courses by a specific teacher
   Future<List<Map<String, dynamic>>> getBundlesByTeacherId(
-      String teacherId) async {
+    String teacherId,
+  ) async {
     try {
       // 1. Get IDs of courses owned by this teacher
       final coursesResponse = await _client
@@ -429,8 +431,9 @@ class DatabaseService {
           .select('id')
           .eq('instructor_id', teacherId);
 
-      final List<String> teacherCourseIds =
-          (coursesResponse as List).map((c) => c['id'] as String).toList();
+      final List<String> teacherCourseIds = (coursesResponse as List)
+          .map((c) => c['id'] as String)
+          .toList();
 
       if (teacherCourseIds.isEmpty) return [];
 
@@ -448,8 +451,9 @@ class DatabaseService {
       if (bundleIds.isEmpty) return [];
 
       // 3. Fetch these specific bundles. Filter by non-null IDs.
-      final List<String> cleanBundleIds =
-          bundleIds.where((id) => id.isNotEmpty).toList();
+      final List<String> cleanBundleIds = bundleIds
+          .where((id) => id.isNotEmpty)
+          .toList();
       if (cleanBundleIds.isEmpty) return [];
 
       final response = await _client
@@ -458,8 +462,9 @@ class DatabaseService {
           .inFilter('id', cleanBundleIds)
           .order('created_at', ascending: false);
 
-      final List<Map<String, dynamic>> bundles =
-          SafeParser.safeMapList(response);
+      final List<Map<String, dynamic>> bundles = SafeParser.safeMapList(
+        response,
+      );
 
       // 4. Enrich with courses
       final List<Map<String, dynamic>> enrichedBundles = [];
@@ -473,8 +478,10 @@ class DatabaseService {
             .map((e) => e['course_id'] as String)
             .toList();
 
-        final fullCoursesResponse =
-            await _client.from('courses').select().inFilter('id', cIds);
+        final fullCoursesResponse = await _client
+            .from('courses')
+            .select()
+            .inFilter('id', cIds);
 
         bundle['courses'] = fullCoursesResponse;
         enrichedBundles.add(bundle);
@@ -489,8 +496,9 @@ class DatabaseService {
   // ==================== TIPS (NEW) ====================
 
   /// Get all tips with optional linked course data
-  Future<List<Map<String, dynamic>>> getTips(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getTips({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: CacheKeys.tips, // Make sure to add this to CacheKeys
       forceRefresh: forceRefresh,
@@ -601,7 +609,8 @@ class DatabaseService {
         final currentViews = tip['views_count'] ?? 0;
         await _client
             .from('tips')
-            .update({'views_count': currentViews + 1}).eq('id', id);
+            .update({'views_count': currentViews + 1})
+            .eq('id', id);
       } catch (err) {
         debugPrint('Error incrementing tip view: $err');
       }
@@ -631,10 +640,7 @@ class DatabaseService {
       if (tags.isEmpty) return;
 
       final data = tags
-          .map((tag) => {
-                'course_id': courseId,
-                'tag': tag,
-              })
+          .map((tag) => {'course_id': courseId, 'tag': tag})
           .toList();
 
       await _client.from('course_tags').insert(data);
@@ -662,8 +668,9 @@ class DatabaseService {
 
   // ==================== BANNERS / ADS (NEW) ====================
 
-  Future<List<Map<String, dynamic>>> getBanners(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getBanners({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: CacheKeys.banners,
       forceRefresh: forceRefresh,
@@ -783,11 +790,16 @@ class DatabaseService {
       if (categoryId != null) {
         final subCatIds = await getSubCategoryIds(categoryId);
         if (subCatIds.isNotEmpty) {
-          dbQuery = dbQuery.inFilter('course_category_junction.category_id',
-              [categoryId, ...subCatIds]);
+          dbQuery = dbQuery.inFilter('course_category_junction.category_id', [
+            categoryId,
+            ...subCatIds,
+          ]);
         } else {
           dbQuery = dbQuery.filter(
-              'course_category_junction.category_id', 'eq', categoryId);
+            'course_category_junction.category_id',
+            'eq',
+            categoryId,
+          );
         }
       } else if (category != null && category != 'الكل') {
         dbQuery = dbQuery.filter('category', 'eq', category);
@@ -841,7 +853,8 @@ class DatabaseService {
 
   /// Get courses by teacher ID (Internal helper or use directly)
   Future<List<Map<String, dynamic>>> getCoursesByTeacherId(
-      String teacherId) async {
+    String teacherId,
+  ) async {
     try {
       final response = await _client
           .from('courses')
@@ -856,8 +869,9 @@ class DatabaseService {
   }
 
   /// Get teacher courses with statistics
-  Future<List<Map<String, dynamic>>> getTeacherCourses(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getTeacherCourses({
+    bool forceRefresh = false,
+  }) async {
     final userId = SupabaseService.instance.currentUserId;
     if (userId == null) return [];
 
@@ -907,29 +921,33 @@ class DatabaseService {
               .map((course) {
                 final courseId = course['id'];
 
-                final courseEnrollments =
-                    enrollments.where((e) => e['course_id'] == courseId);
+                final courseEnrollments = enrollments.where(
+                  (e) => e['course_id'] == courseId,
+                );
                 final studentCount = courseEnrollments.length;
 
                 double avgProgress = 0;
                 if (studentCount > 0) {
                   final totalProgress = courseEnrollments.fold(
-                      0.0,
-                      (sum, e) =>
-                          sum +
-                          (e['progress_percentage'] as num? ?? 0).toDouble());
+                    0.0,
+                    (sum, e) =>
+                        sum +
+                        (e['progress_percentage'] as num? ?? 0).toDouble(),
+                  );
                   avgProgress = (totalProgress / studentCount);
                 }
 
-                final examCount =
-                    allExams.where((e) => e['course_id'] == courseId).length;
+                final examCount = allExams
+                    .where((e) => e['course_id'] == courseId)
+                    .length;
 
                 final courseRevenue = allRevenue
                     .where((r) => r['course_id'] == courseId)
                     .fold(
-                        0.0,
-                        (sum, r) =>
-                            sum + (r['course_price'] as num? ?? 0).toDouble());
+                      0.0,
+                      (sum, r) =>
+                          sum + (r['course_price'] as num? ?? 0).toDouble(),
+                    );
 
                 return {
                   ...course,
@@ -951,7 +969,8 @@ class DatabaseService {
 
   /// Get all unique students enrolled in any of the teacher's courses
   Future<List<Map<String, dynamic>>> getTeacherSubscribers(
-      String teacherId) async {
+    String teacherId,
+  ) async {
     try {
       final courses = await getCoursesByTeacherId(teacherId);
       if (courses.isEmpty) return [];
@@ -961,7 +980,8 @@ class DatabaseService {
       final response = await _client
           .from('enrollments')
           .select(
-              '*, users!inner(full_name, avatar_url, email), courses(title)')
+            '*, users!inner(full_name, avatar_url, email), courses(title)',
+          )
           .inFilter('course_id', courseIds)
           .order('enrolled_at', ascending: false);
 
@@ -974,7 +994,8 @@ class DatabaseService {
 
   /// Get students enrolled in a specific course
   Future<List<Map<String, dynamic>>> getCourseSubscribers(
-      String courseId) async {
+    String courseId,
+  ) async {
     try {
       final response = await _client
           .from('enrollments')
@@ -1117,7 +1138,9 @@ class DatabaseService {
           // otherwise it performs a LEFT JOIN and returns all courses.
           if (categoryId != null) {
             columns = columns.replaceFirst(
-                'course_category_junction', 'course_category_junction!inner');
+              'course_category_junction',
+              'course_category_junction!inner',
+            );
           }
 
           var filterQuery = _client.from('courses').select(columns);
@@ -1138,12 +1161,16 @@ class DatabaseService {
             final subCatIds = await getSubCategoryIds(categoryId);
             if (subCatIds.isNotEmpty) {
               filterQuery = filterQuery.filter(
-                  'course_category_junction.category_id',
-                  'in',
-                  [categoryId, ...subCatIds]);
+                'course_category_junction.category_id',
+                'in',
+                [categoryId, ...subCatIds],
+              );
             } else {
               filterQuery = filterQuery.filter(
-                  'course_category_junction.category_id', 'eq', categoryId);
+                'course_category_junction.category_id',
+                'eq',
+                categoryId,
+              );
             }
           } else if (category != null && category != 'الكل') {
             filterQuery = filterQuery.eq('category', category);
@@ -1154,8 +1181,9 @@ class DatabaseService {
           }
 
           if (query != null && query.isNotEmpty) {
-            filterQuery = filterQuery
-                .or('title.ilike.%$query%,description.ilike.%$query%');
+            filterQuery = filterQuery.or(
+              'title.ilike.%$query%,description.ilike.%$query%',
+            );
           }
 
           if (deliveryMode != null && deliveryMode != 'all') {
@@ -1262,21 +1290,27 @@ class DatabaseService {
   }
 
   /// Get course by ID with join
-  Future<Map<String, dynamic>?> getCourseById(String courseId,
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>?> getCourseById(
+    String courseId, {
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: CacheKeys.course(courseId),
       forceRefresh: forceRefresh,
       duration: const Duration(hours: 1),
       fetcher: () async {
         try {
-          final response = await _client.from('courses').select('''
+          final response = await _client
+              .from('courses')
+              .select('''
                 *, 
                 users!instructor_id(full_name, avatar_url),
                 course_category_junction(category:categories(id, name, name_en)),
                 chapters:chapters(*, lessons:lessons(*)),
                 course_tags(tag)
-              ''').eq(_isUuid(courseId) ? 'id' : 'slug', courseId).single();
+              ''')
+              .eq(_isUuid(courseId) ? 'id' : 'slug', courseId)
+              .single();
 
           final course = Map<String, dynamic>.from(response);
 
@@ -1293,13 +1327,15 @@ class DatabaseService {
           // Map categories
           final junction = course['course_category_junction'] as List?;
           if (junction != null) {
-            final categories =
-                junction.map((j) => j['category']['name'] as String).toList();
+            final categories = junction
+                .map((j) => j['category']['name'] as String)
+                .toList();
             final categoriesEn = junction
                 .map((j) => j['category']['name_en'] as String)
                 .toList();
-            final categoryIds =
-                junction.map((j) => j['category']['id'] as String).toList();
+            final categoryIds = junction
+                .map((j) => j['category']['id'] as String)
+                .toList();
             course['categories_names'] = categories;
             course['categories_names_en'] = categoriesEn;
             course['category_ids'] = categoryIds;
@@ -1418,8 +1454,9 @@ class DatabaseService {
 
       if (response != null) {
         final avatar = _formatAvatarUrl(
-            response['photo_url'] ?? response['avatar_url'],
-            userId: response['id']);
+          response['photo_url'] ?? response['avatar_url'],
+          userId: response['id'],
+        );
         response['photo_url'] = avatar;
         response['avatar_url'] = avatar;
       }
@@ -1497,10 +1534,7 @@ class DatabaseService {
 
   /// Mark lesson as completed
   Future<void> markLessonAsCompleted(String lessonId) async {
-    await updateLessonProgress(
-      lessonId: lessonId,
-      isCompleted: true,
-    );
+    await updateLessonProgress(lessonId: lessonId, isCompleted: true);
   }
 
   /// Update course progress based on completed lessons
@@ -1519,8 +1553,10 @@ class DatabaseService {
       final courseId = lesson['course_id'];
 
       // Get total lessons count
-      final totalLessons =
-          await _client.from('lessons').select('id').eq('course_id', courseId);
+      final totalLessons = await _client
+          .from('lessons')
+          .select('id')
+          .eq('course_id', courseId);
 
       // Get completed lessons count
       final completedLessons = await _client
@@ -1530,8 +1566,8 @@ class DatabaseService {
           .eq('is_completed', true);
 
       // Calculate progress percentage
-      final progress =
-          (completedLessons.length / totalLessons.length * 100).toDouble();
+      final progress = (completedLessons.length / totalLessons.length * 100)
+          .toDouble();
 
       // Update enrollment progress
       await _client
@@ -1714,10 +1750,13 @@ class DatabaseService {
   /// Update a note
   Future<void> updateNote(String noteId, String content) async {
     try {
-      await _client.from('notes').update({
-        'content': content,
-        'updated_at': DateTime.now().toIso8601String()
-      }).eq('id', noteId);
+      await _client
+          .from('notes')
+          .update({
+            'content': content,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', noteId);
     } catch (e) {
       rethrow;
     }
@@ -1811,7 +1850,8 @@ class DatabaseService {
       // Based on previous code, 'users' seems to be the public table name.
       await _client
           .from('users') // or 'profiles'
-          .update({'fcm_token': token}).eq('id', userId);
+          .update({'fcm_token': token})
+          .eq('id', userId);
 
       debugPrint("✅ FCM Token updated in database for user: $userId");
     } catch (e) {
@@ -1844,7 +1884,8 @@ class DatabaseService {
     try {
       await _client
           .from('notifications')
-          .update({'is_read': true}).eq('id', notificationId);
+          .update({'is_read': true})
+          .eq('id', notificationId);
     } catch (e) {
       rethrow;
     }
@@ -1858,7 +1899,8 @@ class DatabaseService {
 
       await _client
           .from('notifications')
-          .update({'is_read': true}).eq('user_id', userId);
+          .update({'is_read': true})
+          .eq('user_id', userId);
     } catch (e) {
       rethrow;
     }
@@ -1918,8 +1960,9 @@ class DatabaseService {
             .from('enrollments')
             .select('user_id')
             .eq('course_id', targetId);
-        userIds =
-            (response as List).map((e) => e['user_id'] as String).toList();
+        userIds = (response as List)
+            .map((e) => e['user_id'] as String)
+            .toList();
       } else if (targetType == 'user' && targetId != null) {
         userIds = [targetId];
       }
@@ -1929,24 +1972,28 @@ class DatabaseService {
       // Batch insert notifications for all target users
       final now = DateTime.now().toIso8601String();
       final inserts = userIds
-          .map((uid) => {
-                'user_id': uid,
-                'title': title,
-                'body': body,
-                'type': 'general',
-                'category': category ?? 'announcement',
-                'image_url': imageUrl,
-                'action_url': actionUrl,
-                'is_read': false,
-                'created_at': now,
-              })
+          .map(
+            (uid) => {
+              'user_id': uid,
+              'title': title,
+              'body': body,
+              'type': 'general',
+              'category': category ?? 'announcement',
+              'image_url': imageUrl,
+              'action_url': actionUrl,
+              'is_read': false,
+              'created_at': now,
+            },
+          )
           .toList();
 
       // Insert in batches of 100 to avoid request size limits
       const batchSize = 100;
       for (var i = 0; i < inserts.length; i += batchSize) {
         final batch = inserts.sublist(
-            i, i + batchSize > inserts.length ? inserts.length : i + batchSize);
+          i,
+          i + batchSize > inserts.length ? inserts.length : i + batchSize,
+        );
         await _client.from('notifications').insert(batch);
       }
 
@@ -2041,9 +2088,10 @@ class DatabaseService {
       final averageRating = totalRating / ratings.length;
 
       // Update course with new calculations
-      await _client.from('courses').update({
-        'rating': averageRating,
-      }).eq('id', courseId);
+      await _client
+          .from('courses')
+          .update({'rating': averageRating})
+          .eq('id', courseId);
     } catch (e) {
       debugPrint('Error updating course rating: $e');
     }
@@ -2098,10 +2146,13 @@ class DatabaseService {
   /// Update task status
   Future<void> updateTaskStatus(String taskId, bool isCompleted) async {
     try {
-      await _client.from('tasks').update({
-        'is_completed': isCompleted,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', taskId);
+      await _client
+          .from('tasks')
+          .update({
+            'is_completed': isCompleted,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', taskId);
     } catch (e) {
       rethrow;
     }
@@ -2119,8 +2170,10 @@ class DatabaseService {
   // ==================== USER STATS ====================
 
   /// Get user profile (public info)
-  Future<Map<String, dynamic>> getUserProfile(String userId,
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>> getUserProfile(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
     if (userId.trim().isEmpty) return {};
 
     return fetchWithCache(
@@ -2139,8 +2192,10 @@ class DatabaseService {
 
           // Ensure avatar_url is a full URL
           if (response['avatar_url'] != null) {
-            response['avatar_url'] =
-                _formatAvatarUrl(response['avatar_url'], userId: userId);
+            response['avatar_url'] = _formatAvatarUrl(
+              response['avatar_url'],
+              userId: userId,
+            );
           }
 
           return Map<String, dynamic>.from(response);
@@ -2241,7 +2296,8 @@ class DatabaseService {
       final response = await _client
           .from('users')
           .select(
-              'id, full_name, avatar_url, exam_attempts(score, status), lesson_progress(is_completed)')
+            'id, full_name, avatar_url, exam_attempts(score, status), lesson_progress(is_completed)',
+          )
           .order('full_name');
 
       final users = SafeParser.safeMapList(response);
@@ -2279,8 +2335,9 @@ class DatabaseService {
       }).toList();
 
       // Sort by points descending
-      results
-          .sort((a, b) => (b['points'] as int).compareTo(a['points'] as int));
+      results.sort(
+        (a, b) => (b['points'] as int).compareTo(a['points'] as int),
+      );
 
       return results.take(20).toList();
     } catch (e) {
@@ -2384,18 +2441,15 @@ class DatabaseService {
       };
     } catch (e) {
       debugPrint('Error generating financial report: $e');
-      return {
-        'totalEarnings': 0.0,
-        'totalEnrollments': 0,
-        'items': [],
-      };
+      return {'totalEarnings': 0.0, 'totalEnrollments': 0, 'items': []};
     }
   }
 
   // ==================== ENROLLMENTS ====================
 
-  Future<List<String>> getAccessibleCourseIds(
-      {bool forceRefresh = false}) async {
+  Future<List<String>> getAccessibleCourseIds({
+    bool forceRefresh = false,
+  }) async {
     final userId = SupabaseService.instance.currentUserId;
     if (userId == null) return [];
 
@@ -2482,18 +2536,24 @@ class DatabaseService {
     return cached.map((e) => e.toString()).toList();
   }
 
-  Future<bool> hasCourseAccess(String courseId,
-      {bool forceRefresh = false}) async {
-    final accessibleIds =
-        await getAccessibleCourseIds(forceRefresh: forceRefresh);
+  Future<bool> hasCourseAccess(
+    String courseId, {
+    bool forceRefresh = false,
+  }) async {
+    final accessibleIds = await getAccessibleCourseIds(
+      forceRefresh: forceRefresh,
+    );
     return accessibleIds.contains(courseId);
   }
 
-  Future<bool> hasBundleAccess(List<String> courseIds,
-      {bool forceRefresh = false}) async {
+  Future<bool> hasBundleAccess(
+    List<String> courseIds, {
+    bool forceRefresh = false,
+  }) async {
     if (courseIds.isEmpty) return false;
-    final accessibleIds =
-        (await getAccessibleCourseIds(forceRefresh: forceRefresh)).toSet();
+    final accessibleIds = (await getAccessibleCourseIds(
+      forceRefresh: forceRefresh,
+    )).toSet();
     return courseIds.every(accessibleIds.contains);
   }
 
@@ -2626,7 +2686,9 @@ class DatabaseService {
 
   /// Get similar courses based on category
   Future<List<Course>> getSimilarCourses(
-      String courseId, List<String> categoryIds) async {
+    String courseId,
+    List<String> categoryIds,
+  ) async {
     try {
       if (categoryIds.isEmpty) return [];
 
@@ -2658,9 +2720,10 @@ class DatabaseService {
       final count = (response as List).length;
 
       // Update course
-      await _client.from('courses').update({
-        'students_count': count,
-      }).eq('id', courseId);
+      await _client
+          .from('courses')
+          .update({'students_count': count})
+          .eq('id', courseId);
     } catch (e) {
       debugPrint('Error updating course enrollment count: $e');
     }
@@ -2683,7 +2746,8 @@ class DatabaseService {
           final response = await _client
               .from('enrollments')
               .select(
-                  '*, courses(*, users!instructor_id(full_name, avatar_url))')
+                '*, courses(*, users!instructor_id(full_name, avatar_url))',
+              )
               .eq('user_id', userId)
               .order('enrolled_at', ascending: false);
 
@@ -2740,7 +2804,8 @@ class DatabaseService {
               .eq('user_id', userId);
 
           return List<String>.from(
-              (response as List).map((e) => e['course_id'] as String));
+            (response as List).map((e) => e['course_id'] as String),
+          );
         },
       );
 
@@ -2796,8 +2861,10 @@ class DatabaseService {
   }
 
   /// Get all exams for a course (including drafts)
-  Future<List<Map<String, dynamic>>> getAllExamsForCourse(String courseId,
-      {bool includeQuestions = true}) async {
+  Future<List<Map<String, dynamic>>> getAllExamsForCourse(
+    String courseId, {
+    bool includeQuestions = true,
+  }) async {
     if (courseId.trim().isEmpty) return [];
     try {
       final selectStr = includeQuestions ? '*, questions(*)' : '*';
@@ -2816,8 +2883,11 @@ class DatabaseService {
   /// Get exam by ID with questions
   Future<Map<String, dynamic>?> getExamById(String examId) async {
     try {
-      final exam =
-          await _client.from('exams').select().eq('id', examId).single();
+      final exam = await _client
+          .from('exams')
+          .select()
+          .eq('id', examId)
+          .single();
 
       // Get questions for this exam
       final questions = await _client
@@ -3030,15 +3100,16 @@ class DatabaseService {
       final timeTaken = DateTime.now().difference(startedAt).inSeconds;
 
       // Update attempt with time taken
-      await _client.from('exam_attempts').update({
-        'time_taken': timeTaken,
-        'status': 'submitted',
-      }).eq('id', attemptId);
+      await _client
+          .from('exam_attempts')
+          .update({'time_taken': timeTaken, 'status': 'submitted'})
+          .eq('id', attemptId);
 
       // Calculate score using the database function
-      await _client.rpc('calculate_exam_score', params: {
-        'attempt_id_param': attemptId,
-      });
+      await _client.rpc(
+        'calculate_exam_score',
+        params: {'attempt_id_param': attemptId},
+      );
 
       // Get the updated attempt with results
       final result = await _client
@@ -3170,8 +3241,9 @@ class DatabaseService {
 
       if (enrollments.isEmpty) return [];
 
-      final courseIds =
-          enrollments.map((e) => e['course_id'] as String).toList();
+      final courseIds = enrollments
+          .map((e) => e['course_id'] as String)
+          .toList();
 
       // Get exams for enrolled courses
       final exams = await _client
@@ -3285,10 +3357,13 @@ class DatabaseService {
       final userId = SupabaseService.instance.currentUserId;
       if (userId == null) return false;
 
-      final result = await _client.rpc('has_permission', params: {
-        'user_id_param': userId,
-        'permission_name_param': permissionName,
-      });
+      final result = await _client.rpc(
+        'has_permission',
+        params: {
+          'user_id_param': userId,
+          'permission_name_param': permissionName,
+        },
+      );
 
       return result as bool? ?? false;
     } catch (e) {
@@ -3324,7 +3399,8 @@ class DatabaseService {
           final role = rolesData?['name'] as String?;
 
           debugPrint(
-              '✅ User role loaded: $role (role_id: ${response['role_id']})');
+            '✅ User role loaded: $role (role_id: ${response['role_id']})',
+          );
           return role ?? 'student';
         } catch (e) {
           debugPrint('❌ Error getting user role: $e');
@@ -3358,10 +3434,10 @@ class DatabaseService {
       final userId = SupabaseService.instance.currentUserId;
       if (userId == null) return false;
 
-      final result = await _client.rpc('is_teacher_of_course', params: {
-        'user_id_param': userId,
-        'course_id_param': courseId,
-      });
+      final result = await _client.rpc(
+        'is_teacher_of_course',
+        params: {'user_id_param': userId, 'course_id_param': courseId},
+      );
 
       return result as bool? ?? false;
     } catch (e) {
@@ -3470,7 +3546,8 @@ class DatabaseService {
         await assignRole(userId, 'student');
       } catch (e) {
         debugPrint(
-            '⚠️ Could not assign student role automatically (permission?): $e');
+          '⚠️ Could not assign student role automatically (permission?): $e',
+        );
       }
     } catch (e) {
       debugPrint('❌ Error saving student profile: $e');
@@ -3493,8 +3570,10 @@ class DatabaseService {
   }
 
   /// Get teacher profile by ID
-  Future<Map<String, dynamic>?> getTeacherProfile(String userId,
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>?> getTeacherProfile(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: 'teacher_profile_$userId',
       forceRefresh: forceRefresh,
@@ -3533,10 +3612,13 @@ class DatabaseService {
   /// Update teacher registration status and optionally promote to teacher role
   Future<void> updateTeacherStatus(String userId, String status) async {
     try {
-      await _client.from('users').update({
-        'status': status,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', userId);
+      await _client
+          .from('users')
+          .update({
+            'status': status,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', userId);
 
       if (status == 'approved') {
         await assignRole(userId, 'teacher');
@@ -3549,7 +3631,9 @@ class DatabaseService {
 
   /// Update student profile
   Future<void> updateStudentProfile(
-      String userId, Map<String, dynamic> data) async {
+    String userId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       await _client.from('users').update(data).eq('id', userId);
     } catch (e) {
@@ -3560,7 +3644,9 @@ class DatabaseService {
 
   /// Update teacher profile
   Future<void> updateTeacherProfile(
-      String userId, Map<String, dynamic> data) async {
+    String userId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       await _client.from('users').update(data).eq('id', userId);
     } catch (e) {
@@ -3592,9 +3678,10 @@ class DatabaseService {
       });
 
       // SYNC: Update the instructor_id in courses table
-      await _client.from('courses').update({
-        'instructor_id': teacherId,
-      }).eq('id', courseId);
+      await _client
+          .from('courses')
+          .update({'instructor_id': teacherId})
+          .eq('id', courseId);
     } catch (e) {
       rethrow;
     }
@@ -3602,7 +3689,9 @@ class DatabaseService {
 
   /// Remove teacher from course (Admin only)
   Future<void> removeTeacherFromCourse(
-      String teacherId, String courseId) async {
+    String teacherId,
+    String courseId,
+  ) async {
     try {
       await _client
           .from('teacher_courses')
@@ -3618,9 +3707,10 @@ class DatabaseService {
           .maybeSingle();
 
       if (courseData != null && courseData['instructor_id'] == teacherId) {
-        await _client.from('courses').update({
-          'instructor_id': null,
-        }).eq('id', courseId);
+        await _client
+            .from('courses')
+            .update({'instructor_id': null})
+            .eq('id', courseId);
       }
     } catch (e) {
       rethrow;
@@ -3734,7 +3824,8 @@ class DatabaseService {
     try {
       await _client
           .from('exams')
-          .update({'is_published': isPublished}).eq('id', examId);
+          .update({'is_published': isPublished})
+          .eq('id', examId);
     } catch (e) {
       rethrow;
     }
@@ -3775,7 +3866,9 @@ class DatabaseService {
 
   /// Update question (Teacher/Admin only)
   Future<void> updateQuestion(
-      String questionId, Map<String, dynamic> updates) async {
+    String questionId,
+    Map<String, dynamic> updates,
+  ) async {
     try {
       await _client.from('questions').update(updates).eq('id', questionId);
     } catch (e) {
@@ -3793,8 +3886,9 @@ class DatabaseService {
   }
 
   /// Get exam attempts for teacher's exams
-  Future<List<Map<String, dynamic>>> getExamAttemptsForTeacher(
-      {String? examId}) async {
+  Future<List<Map<String, dynamic>>> getExamAttemptsForTeacher({
+    String? examId,
+  }) async {
     try {
       final userId = SupabaseService.instance.currentUserId;
       if (userId == null) return [];
@@ -3805,8 +3899,11 @@ class DatabaseService {
           role == 'admin' || role == 'super_admin' || role == 'owner';
 
       // Build query base
-      var query = _client.from('exam_attempts').select(
-          '*, exams(title, course_id, courses(title)), users(full_name, email)');
+      var query = _client
+          .from('exam_attempts')
+          .select(
+            '*, exams(title, course_id, courses(title)), users(full_name, email)',
+          );
 
       if (examId != null) {
         query = query.eq('exam_id', examId);
@@ -3819,8 +3916,9 @@ class DatabaseService {
 
         if (teacherCourses.isEmpty) return [];
 
-        final courseIds =
-            teacherCourses.map((tc) => tc['course_id'] as String).toList();
+        final courseIds = teacherCourses
+            .map((tc) => tc['course_id'] as String)
+            .toList();
 
         // Get exams for teacher's courses
         final exams = await _client
@@ -3844,7 +3942,8 @@ class DatabaseService {
 
   /// Get exam statistics for teacher
   Future<Map<String, dynamic>> getExamStatisticsForTeacher(
-      String examId) async {
+    String examId,
+  ) async {
     try {
       final attempts = await _client
           .from('exam_attempts')
@@ -3863,8 +3962,9 @@ class DatabaseService {
       }
 
       final totalAttempts = attempts.length;
-      final passedAttempts =
-          attempts.where((a) => a['is_passed'] == true).length;
+      final passedAttempts = attempts
+          .where((a) => a['is_passed'] == true)
+          .length;
       final scores = attempts
           .map((a) => (a['percentage'] as num?)?.toDouble() ?? 0.0)
           .toList();
@@ -3915,8 +4015,10 @@ class DatabaseService {
     }
   }
 
-  Future<Map<String, dynamic>?> getUserById(String userId,
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>?> getUserById(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: CacheKeys.userProfile(userId),
       forceRefresh: forceRefresh,
@@ -3938,8 +4040,10 @@ class DatabaseService {
   }
 
   /// Get teacher statistics
-  Future<Map<String, dynamic>> getTeacherStatistics(String teacherId,
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>> getTeacherStatistics(
+    String teacherId, {
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: 'teacher_stats_$teacherId',
       forceRefresh: forceRefresh,
@@ -3947,9 +4051,9 @@ class DatabaseService {
       fetcher: () async {
         try {
           final isUuid = RegExp(
-                  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-                  caseSensitive: false)
-              .hasMatch(teacherId);
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+            caseSensitive: false,
+          ).hasMatch(teacherId);
 
           String actualId = teacherId;
           if (!isUuid) {
@@ -3964,8 +4068,10 @@ class DatabaseService {
             }
           }
 
-          final response = await _client.rpc('get_teacher_statistics',
-              params: {'teacher_id_param': actualId});
+          final response = await _client.rpc(
+            'get_teacher_statistics',
+            params: {'teacher_id_param': actualId},
+          );
           return response as Map<String, dynamic>;
         } catch (e) {
           debugPrint('Error getting teacher stats: $e');
@@ -3976,8 +4082,9 @@ class DatabaseService {
   }
 
   /// Get all teachers
-  Future<List<Map<String, dynamic>>> getAllTeachers(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getAllTeachers({
+    bool forceRefresh = false,
+  }) async {
     return await fetchWithCache(
       key: CacheKeys.teachers,
       forceRefresh: forceRefresh,
@@ -3991,8 +4098,10 @@ class DatabaseService {
           // Normalize to a single top-level shape expected by admin screens.
           return data
               .map((t) {
-                final avatar =
-                    _formatAvatarUrl(t['avatar_url'], userId: t['user_id']);
+                final avatar = _formatAvatarUrl(
+                  t['avatar_url'],
+                  userId: t['user_id'],
+                );
                 return {
                   'id': t['user_id'],
                   'user_id': t['user_id'],
@@ -4026,16 +4135,23 @@ class DatabaseService {
     try {
       // Adjust endDate to include the full day
       // Adjust endDate to include the full day of the last month in the range
-      final inclusiveEndDate =
-          DateTime(endDate.year, endDate.month + 1, 0, 23, 59, 59);
+      final inclusiveEndDate = DateTime(
+        endDate.year,
+        endDate.month + 1,
+        0,
+        23,
+        59,
+        59,
+      );
 
       // 0. Get course IDs for this teacher (Safe link)
       final teacherCourses = await _client
           .from('courses')
           .select('id')
           .eq('instructor_id', teacherId);
-      final courseIdList =
-          (teacherCourses as List).map((c) => c['id']).toList();
+      final courseIdList = (teacherCourses as List)
+          .map((c) => c['id'])
+          .toList();
 
       // 1. Fetch teacher data from the view using BOTH instructor_id and course_ids
       var query = _client.from('admin_enrollments_view').select();
@@ -4043,8 +4159,9 @@ class DatabaseService {
       if (courseIdList.isNotEmpty) {
         // Construct the in list for course_id
         final courseIdsStr = courseIdList.map((id) => '"$id"').join(',');
-        query = query
-            .or('instructor_id.eq.$teacherId,course_id.in.($courseIdsStr)');
+        query = query.or(
+          'instructor_id.eq.$teacherId,course_id.in.($courseIdsStr)',
+        );
       } else {
         query = query.eq('instructor_id', teacherId);
       }
@@ -4059,8 +4176,14 @@ class DatabaseService {
         if (date == null) return false;
 
         final start = DateTime(startDate.year, startDate.month, startDate.day);
-        final end = DateTime(inclusiveEndDate.year, inclusiveEndDate.month,
-            inclusiveEndDate.day, 23, 59, 59);
+        final end = DateTime(
+          inclusiveEndDate.year,
+          inclusiveEndDate.month,
+          inclusiveEndDate.day,
+          23,
+          59,
+          59,
+        );
 
         return (date.isAfter(start.subtract(const Duration(seconds: 1))) ||
                 date.isAtSameMomentAs(start)) &&
@@ -4088,8 +4211,9 @@ class DatabaseService {
             .from('exams')
             .select('id')
             .inFilter('course_id', courseIds);
-        final examIds =
-            (examsResponse as List).map((e) => e['id'] as String).toList();
+        final examIds = (examsResponse as List)
+            .map((e) => e['id'] as String)
+            .toList();
 
         if (examIds.isNotEmpty) {
           final attemptsResponse = await _client
@@ -4136,8 +4260,9 @@ class DatabaseService {
               (monthlyData[monthKey]!['revenue'] as double) + price;
 
           if (enrollment['user_id'] != null) {
-            (monthlyData[monthKey]!['students'] as Set<String>)
-                .add(enrollment['user_id'].toString());
+            (monthlyData[monthKey]!['students'] as Set<String>).add(
+              enrollment['user_id'].toString(),
+            );
           }
         }
       }
@@ -4172,7 +4297,8 @@ class DatabaseService {
       }).toList();
 
       monthlyBreakdown.sort(
-          (a, b) => (a['month'] as String).compareTo(b['month'] as String));
+        (a, b) => (a['month'] as String).compareTo(b['month'] as String),
+      );
 
       return {
         'total_users': distinctUserIds.length,
@@ -4204,15 +4330,17 @@ class DatabaseService {
 
   /// Get recent exam attempts for a specific teacher's courses
   Future<List<Map<String, dynamic>>> getRecentTeacherExamAttempts(
-      String teacherId,
-      {int limit = 5}) async {
+    String teacherId, {
+    int limit = 5,
+  }) async {
     try {
       final response = await _client
           .from('exam_attempts')
           .select(
-              'id, score, total_points, percentage, is_passed, submitted_at, '
-              'users(full_name, avatar_url), '
-              'exams!inner(title, courses!inner(instructor_id))')
+            'id, score, total_points, percentage, is_passed, submitted_at, '
+            'users(full_name, avatar_url), '
+            'exams!inner(title, courses!inner(instructor_id))',
+          )
           .eq('exams.courses.instructor_id', teacherId)
           .order('submitted_at', ascending: false)
           .limit(limit);
@@ -4236,8 +4364,9 @@ class DatabaseService {
   }) async {
     try {
       // Use the administrative view for reliable flattened data
-      final PostgrestFilterBuilder<List<Map<String, dynamic>>> query =
-          _client.from('admin_enrollments_view').select();
+      final PostgrestFilterBuilder<List<Map<String, dynamic>>> query = _client
+          .from('admin_enrollments_view')
+          .select();
 
       PostgrestFilterBuilder<List<Map<String, dynamic>>> filterQuery = query;
 
@@ -4250,8 +4379,10 @@ class DatabaseService {
       }
 
       if (startDate != null) {
-        filterQuery =
-            filterQuery.gte('enrolled_at', startDate.toIso8601String());
+        filterQuery = filterQuery.gte(
+          'enrolled_at',
+          startDate.toIso8601String(),
+        );
       }
 
       if (endDate != null) {
@@ -4285,7 +4416,7 @@ class DatabaseService {
                 row['course_image_url'], // Map image_url to thumbnail for UI
             'price': row['course_price'],
             'instructor_name': row['instructor_name'],
-          }
+          },
         };
       }).toList();
 
@@ -4309,7 +4440,9 @@ class DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>> _getAllEnrollmentsFallback(
-      String? status, String? searchQuery) async {
+    String? status,
+    String? searchQuery,
+  ) async {
     try {
       var query = _client.from('enrollments').select('*');
       if (status != null && status != 'all') {
@@ -4384,10 +4517,12 @@ class DatabaseService {
 
       // Format for monthly revenue helper
       final mappedEnrollments = enrollments
-          .map((e) => {
-                'enrolled_at': e['enrolled_at'],
-                'courses': {'price': e['course_price']}
-              })
+          .map(
+            (e) => {
+              'enrolled_at': e['enrolled_at'],
+              'courses': {'price': e['course_price']},
+            },
+          )
           .toList();
 
       return {
@@ -4470,9 +4605,11 @@ class DatabaseService {
         }
       }
 
-      return grouped.values.toList()
-        ..sort((a, b) => (b['total_revenue'] as double)
-            .compareTo(a['total_revenue'] as double));
+      return grouped.values.toList()..sort(
+        (a, b) => (b['total_revenue'] as double).compareTo(
+          a['total_revenue'] as double,
+        ),
+      );
     } catch (e) {
       debugPrint('Error grouping enrollments by course: $e');
       return [];
@@ -4554,13 +4691,14 @@ class DatabaseService {
             'price': row['course_price'],
             'id': row['course_id'],
             'thumbnail': row['course_image_url'],
-          }
+          },
         };
         grouped[teacherId]!['enrollments'].add(enrollment);
 
         if (row['course_id'] != null) {
-          (grouped[teacherId]!['_course_ids'] as Set<String>)
-              .add(row['course_id'].toString());
+          (grouped[teacherId]!['_course_ids'] as Set<String>).add(
+            row['course_id'].toString(),
+          );
         }
 
         grouped[teacherId]!['student_count']++;
@@ -4574,9 +4712,11 @@ class DatabaseService {
         return item;
       }).toList();
 
-      return result
-        ..sort((a, b) => (b['total_revenue'] as double)
-            .compareTo(a['total_revenue'] as double));
+      return result..sort(
+        (a, b) => (b['total_revenue'] as double).compareTo(
+          a['total_revenue'] as double,
+        ),
+      );
     } catch (e) {
       debugPrint('Error grouping enrollments by teacher: $e');
       return [];
@@ -4621,8 +4761,10 @@ class DatabaseService {
         'student_count': totalStudents,
         'course_count': coursesStats.length,
         'courses_breakdown': coursesStats.values.toList()
-          ..sort((a, b) =>
-              (b['revenue'] as double).compareTo(a['revenue'] as double)),
+          ..sort(
+            (a, b) =>
+                (b['revenue'] as double).compareTo(a['revenue'] as double),
+          ),
         'recent_enrollments': rawData.take(10).toList(),
       };
     } catch (e) {
@@ -4633,12 +4775,17 @@ class DatabaseService {
 
   /// Update enrollment status (Admin only)
   Future<void> updateEnrollmentStatus(
-      String enrollmentId, String status) async {
+    String enrollmentId,
+    String status,
+  ) async {
     try {
-      await _client.from('enrollments').update({
-        'status': status,
-        'updated_at': DateTime.now().toIso8601String()
-      }).eq('id', enrollmentId);
+      await _client
+          .from('enrollments')
+          .update({
+            'status': status,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', enrollmentId);
 
       debugPrint('✅ Enrollment status updated: $enrollmentId -> $status');
     } catch (e) {
@@ -4654,8 +4801,11 @@ class DatabaseService {
     try {
       final instructorId = data['instructor_id'];
 
-      final response =
-          await _client.from('courses').insert(data).select('id').single();
+      final response = await _client
+          .from('courses')
+          .insert(data)
+          .select('id')
+          .single();
 
       final courseId = response['id'];
 
@@ -4711,8 +4861,11 @@ class DatabaseService {
   /// Create a new lesson (Admin only)
   Future<String> createLesson(Map<String, dynamic> data) async {
     try {
-      final response =
-          await _client.from('lessons').insert(data).select('id').single();
+      final response = await _client
+          .from('lessons')
+          .insert(data)
+          .select('id')
+          .single();
       final lessonId = response['id'];
 
       // Update course total duration
@@ -4829,7 +4982,8 @@ class DatabaseService {
 
       await _client
           .from('courses')
-          .update({'duration_hours': formattedDuration}).eq('id', courseId);
+          .update({'duration_hours': formattedDuration})
+          .eq('id', courseId);
 
       // Clear cache for this course
       await LocalDatabase().remove('course_$courseId');
@@ -4853,8 +5007,10 @@ class DatabaseService {
       final enrollments = SafeParser.safeMapList(response);
 
       // Total lessons in the course
-      final lessonsResponse =
-          await _client.from('lessons').select('id').eq('course_id', courseId);
+      final lessonsResponse = await _client
+          .from('lessons')
+          .select('id')
+          .eq('course_id', courseId);
       final totalLessons = (lessonsResponse as List).length;
 
       // Calculate completed enrollments and average progress
@@ -4871,8 +5027,9 @@ class DatabaseService {
         totalProgress += progress;
       }
 
-      double avgProgress =
-          enrollments.isEmpty ? 0 : totalProgress / enrollments.length;
+      double avgProgress = enrollments.isEmpty
+          ? 0
+          : totalProgress / enrollments.length;
 
       return {
         'total_enrollments': enrollments.length,
@@ -4919,11 +5076,7 @@ class DatabaseService {
             : ((completed.length / views.length) * 100).round(),
       };
     } catch (e) {
-      return {
-        'total_views': 0,
-        'completed_views': 0,
-        'completion_rate': 0,
-      };
+      return {'total_views': 0, 'completed_views': 0, 'completion_rate': 0};
     }
   }
 
@@ -4954,13 +5107,18 @@ class DatabaseService {
             : (courseId != null ? 'course' : 'subscription'),
       };
 
-      if (transactionId != null) orderData['payment_transaction_id'] = transactionId;
+      if (transactionId != null)
+        orderData['payment_transaction_id'] = transactionId;
       if (courseId != null) orderData['course_id'] = courseId;
       if (bundleId != null) orderData['bundle_id'] = bundleId;
-      if (discountCodeId != null) orderData['discount_code_id'] = discountCodeId;
+      if (discountCodeId != null)
+        orderData['discount_code_id'] = discountCodeId;
 
-      final response =
-          await _client.from('orders').insert(orderData).select().single();
+      final response = await _client
+          .from('orders')
+          .insert(orderData)
+          .select()
+          .single();
       return Map<String, dynamic>.from(response);
     } catch (e) {
       debugPrint('Error creating order: $e');
@@ -4971,10 +5129,13 @@ class DatabaseService {
   /// Update order status
   Future<void> updateOrderStatus(String orderId, String status) async {
     try {
-      await _client.from('orders').update({
-        'status': status,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', orderId);
+      await _client
+          .from('orders')
+          .update({
+            'status': status,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId);
     } catch (e) {
       debugPrint('Error updating order status: $e');
       rethrow;
@@ -4990,7 +5151,10 @@ class DatabaseService {
     try {
       final startDate = DateTime.now();
       final endDate = DateTime(
-          startDate.year, startDate.month + durationMonths, startDate.day);
+        startDate.year,
+        startDate.month + durationMonths,
+        startDate.day,
+      );
 
       await _client.from('user_subscriptions').upsert({
         'user_id': userId,
@@ -5065,7 +5229,8 @@ class DatabaseService {
 
       await _client
           .from('discount_codes')
-          .update({'usage_count': currentCount + 1}).eq('id', codeId);
+          .update({'usage_count': currentCount + 1})
+          .eq('id', codeId);
     } catch (e) {
       debugPrint('Error incrementing discount code usage: $e');
     }
@@ -5092,8 +5257,9 @@ class DatabaseService {
           .uploadBinary(uniqueFileName, bytes);
 
       // Get public URL
-      final publicUrl =
-          _client.storage.from('payment-receipts').getPublicUrl(uniqueFileName);
+      final publicUrl = _client.storage
+          .from('payment-receipts')
+          .getPublicUrl(uniqueFileName);
 
       debugPrint('Receipt uploaded: $publicUrl');
       return publicUrl;
@@ -5131,9 +5297,11 @@ class DatabaseService {
 
       if (courseId != null) receiptData['course_id'] = courseId;
       if (bundleId != null) receiptData['bundle_id'] = bundleId;
-      if (discountCodeId != null) receiptData['discount_code_id'] = discountCodeId;
+      if (discountCodeId != null)
+        receiptData['discount_code_id'] = discountCodeId;
       if (transactionId != null) receiptData['transaction_id'] = transactionId;
-      if (receiptImageUrl != null) receiptData['receipt_image_url'] = receiptImageUrl;
+      if (receiptImageUrl != null)
+        receiptData['receipt_image_url'] = receiptImageUrl;
       if (phoneNumber != null) receiptData['phone_number'] = phoneNumber;
       if (senderName != null) receiptData['sender_name'] = senderName;
       if (paidAmount != null) receiptData['paid_amount'] = paidAmount;
@@ -5182,7 +5350,8 @@ class DatabaseService {
           .select('id')
           .eq('user_id', userId)
           .eq('course_id', courseId)
-          .inFilter('status', ['pending', 'under_review']).maybeSingle();
+          .inFilter('status', ['pending', 'under_review'])
+          .maybeSingle();
 
       return response != null;
     } catch (e) {
@@ -5196,8 +5365,11 @@ class DatabaseService {
     String? status,
   }) async {
     try {
-      var query = _client.from('payment_receipts').select(
-          '*, orders(*), users!user_id(full_name, email), courses(title, image_url)');
+      var query = _client
+          .from('payment_receipts')
+          .select(
+            '*, orders(*), users!user_id(full_name, email), courses(title, image_url)',
+          );
 
       if (status != null) {
         query = query.eq('status', status);
@@ -5217,7 +5389,8 @@ class DatabaseService {
       final response = await _client
           .from('payment_receipts')
           .select(
-              '*, orders(*), users!user_id(full_name, email), courses(title)')
+            '*, orders(*), users!user_id(full_name, email), courses(title)',
+          )
           .eq('id', receiptId)
           .single();
 
@@ -5235,10 +5408,13 @@ class DatabaseService {
   }) async {
     try {
       // Logic is now prioritized in the database RPC/trigger
-      await _client.rpc('approve_payment_receipt', params: {
-        'receipt_id_param': receiptId,
-        'admin_notes_param': adminNotes,
-      });
+      await _client.rpc(
+        'approve_payment_receipt',
+        params: {
+          'receipt_id_param': receiptId,
+          'admin_notes_param': adminNotes,
+        },
+      );
 
       debugPrint('Payment receipt approved: $receiptId');
     } catch (e) {
@@ -5253,10 +5429,13 @@ class DatabaseService {
     String? adminNotes,
   }) async {
     try {
-      await _client.rpc('reject_payment_receipt', params: {
-        'receipt_id_param': receiptId,
-        'admin_notes_param': adminNotes,
-      });
+      await _client.rpc(
+        'reject_payment_receipt',
+        params: {
+          'receipt_id_param': receiptId,
+          'admin_notes_param': adminNotes,
+        },
+      );
 
       debugPrint('Payment receipt rejected: $receiptId');
     } catch (e) {
@@ -5269,14 +5448,17 @@ class DatabaseService {
   Future<Map<String, dynamic>> getPaymentStatistics() async {
     try {
       // Total receipts
-      final allReceipts =
-          await _client.from('payment_receipts').select('status, amount');
+      final allReceipts = await _client
+          .from('payment_receipts')
+          .select('status, amount');
 
       final pending = allReceipts.where((r) => r['status'] == 'pending').length;
-      final approved =
-          allReceipts.where((r) => r['status'] == 'approved').length;
-      final rejected =
-          allReceipts.where((r) => r['status'] == 'rejected').length;
+      final approved = allReceipts
+          .where((r) => r['status'] == 'approved')
+          .length;
+      final rejected = allReceipts
+          .where((r) => r['status'] == 'rejected')
+          .length;
 
       final totalRevenue = allReceipts
           .where((r) => r['status'] == 'approved')
@@ -5310,7 +5492,8 @@ class DatabaseService {
       final response = await _client
           .from('lesson_questions')
           .select(
-              '*, users!user_id(full_name, avatar_url), question_replies(*)')
+            '*, users!user_id(full_name, avatar_url), question_replies(*)',
+          )
           .eq('lesson_id', lessonId)
           .order('created_at', ascending: false);
 
@@ -5355,8 +5538,9 @@ class DatabaseService {
           final qFilter = questionIds.isNotEmpty
               ? 'question_id.in.(${questionIds.join(",")})'
               : '';
-          final rFilter =
-              replyIds.isNotEmpty ? 'reply_id.in.(${replyIds.join(",")})' : '';
+          final rFilter = replyIds.isNotEmpty
+              ? 'reply_id.in.(${replyIds.join(",")})'
+              : '';
 
           String combinedFilter = '';
           if (qFilter.isNotEmpty && rFilter.isNotEmpty) {
@@ -5374,8 +5558,9 @@ class DatabaseService {
 
           void processReactions(Map<String, dynamic> item, String idKey) {
             final id = item['id'].toString();
-            final itemReactions =
-                reactions.where((r) => r[idKey]?.toString() == id).toList();
+            final itemReactions = reactions
+                .where((r) => r[idKey]?.toString() == id)
+                .toList();
 
             final summary = <String, int>{};
             for (var r in itemReactions) {
@@ -5440,7 +5625,8 @@ class DatabaseService {
 
   /// Get replies for a question
   Future<List<Map<String, dynamic>>> getQuestionReplies(
-      String questionId) async {
+    String questionId,
+  ) async {
     try {
       final response = await _client
           .from('question_replies')
@@ -5498,7 +5684,8 @@ class DatabaseService {
     try {
       await _client
           .from('lesson_questions')
-          .update({'content': content}).eq('id', questionId);
+          .update({'content': content})
+          .eq('id', questionId);
     } catch (e) {
       debugPrint('Error updating question: $e');
       rethrow;
@@ -5510,7 +5697,8 @@ class DatabaseService {
     try {
       await _client
           .from('question_replies')
-          .update({'content': content}).eq('id', replyId);
+          .update({'content': content})
+          .eq('id', replyId);
     } catch (e) {
       debugPrint('Error updating reply: $e');
       rethrow;
@@ -5549,7 +5737,8 @@ class DatabaseService {
           // Update if different
           await _client
               .from('lesson_question_reactions')
-              .update({'reaction_type': reactionType}).eq('id', existing['id']);
+              .update({'reaction_type': reactionType})
+              .eq('id', existing['id']);
         }
       } else {
         // Add new
@@ -5570,17 +5759,22 @@ class DatabaseService {
 
   /// Get user enrollments with progress data
   Future<List<Map<String, dynamic>>> getUserEnrollmentsWithProgress(
-      String userId) async {
+    String userId,
+  ) async {
     return fetchWithCache(
       key: 'user_${userId}_enrollments_v2',
       duration: const Duration(minutes: 15),
       fetcher: () async {
         try {
-          final response = await _client.from('enrollments').select('''
+          final response = await _client
+              .from('enrollments')
+              .select('''
                 *,
                 courses(*),
                 last_accessed_lesson:lessons!last_accessed_lesson_id(*)
-              ''').eq('user_id', userId).order('updated_at', ascending: false);
+              ''')
+              .eq('user_id', userId)
+              .order('updated_at', ascending: false);
 
           return SafeParser.safeMapList(response);
         } catch (e) {
@@ -5591,8 +5785,9 @@ class DatabaseService {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getFeaturedCourses(
-      {bool forceRefresh = false}) async {
+  Future<List<Map<String, dynamic>>> getFeaturedCourses({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: CacheKeys.featuredCourses,
       forceRefresh: forceRefresh,
@@ -5633,12 +5828,14 @@ class DatabaseService {
 
   /// Update enrollment progress (called after lesson completion)
   Future<void> updateEnrollmentProgress(
-      String enrollmentId, String courseId) async {
+    String enrollmentId,
+    String courseId,
+  ) async {
     try {
-      await _client.rpc('update_enrollment_progress', params: {
-        'p_enrollment_id': enrollmentId,
-        'p_course_id': courseId,
-      });
+      await _client.rpc(
+        'update_enrollment_progress',
+        params: {'p_enrollment_id': enrollmentId, 'p_course_id': courseId},
+      );
     } catch (e) {
       debugPrint('Error updating enrollment progress: $e');
       rethrow;
@@ -5647,11 +5844,14 @@ class DatabaseService {
 
   /// Update last accessed lesson for an enrollment
   Future<void> updateLastAccessedLesson(
-      String enrollmentId, String lessonId) async {
+    String enrollmentId,
+    String lessonId,
+  ) async {
     try {
       await _client
           .from('enrollments')
-          .update({'last_accessed_lesson_id': lessonId}).eq('id', enrollmentId);
+          .update({'last_accessed_lesson_id': lessonId})
+          .eq('id', enrollmentId);
     } catch (e) {
       debugPrint('Error updating last accessed lesson: $e');
       rethrow;
@@ -5660,7 +5860,9 @@ class DatabaseService {
 
   /// Get enrollment by course for current user
   Future<Map<String, dynamic>?> getEnrollmentByCourse(
-      String userId, String courseId) async {
+    String userId,
+    String courseId,
+  ) async {
     try {
       final response = await _client
           .from('enrollments')
@@ -5767,7 +5969,8 @@ class DatabaseService {
     try {
       await _client
           .from('notifications')
-          .update({'is_read': true}).eq('id', notificationId);
+          .update({'is_read': true})
+          .eq('id', notificationId);
     } catch (e) {
       debugPrint('Error marking notification as read: $e');
     }
@@ -5842,7 +6045,9 @@ class DatabaseService {
 
   /// Update user notification preferences
   Future<void> updateNotificationPreferences(
-      String userId, Map<String, bool> preferences) async {
+    String userId,
+    Map<String, bool> preferences,
+  ) async {
     try {
       await _client.from('notification_preferences').upsert({
         'user_id': userId,
@@ -5872,13 +6077,16 @@ class DatabaseService {
 
   Future<void> updatePaymentAccount(PaymentAccount account) async {
     try {
-      await _client.from('payment_accounts').update({
-        'account_number': account.accountNumber,
-        'account_name': account.accountName,
-        'instructions': account.instructions,
-        'is_active': account.isActive,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', account.id);
+      await _client
+          .from('payment_accounts')
+          .update({
+            'account_number': account.accountNumber,
+            'account_name': account.accountName,
+            'instructions': account.instructions,
+            'is_active': account.isActive,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', account.id);
     } catch (e) {
       debugPrint('Error updating payment account: $e');
       rethrow;
@@ -5925,8 +6133,7 @@ class DatabaseService {
           'created_by': userId,
           'is_redeemed': false,
           'type': 'course',
-          'price':
-              totalPrice, // This is the total price for the specific code (bundle)
+          'price': totalPrice, // This is the total price for the specific code (bundle)
           'discount_percent': discountPercent,
         });
       }
@@ -5967,15 +6174,17 @@ class DatabaseService {
       var query = _client.from('qr_codes').select();
 
       if (searchQuery != null && searchQuery.isNotEmpty) {
-        query = query
-            .or('code.ilike.%$searchQuery%,batch_name.ilike.%$searchQuery%');
+        query = query.or(
+          'code.ilike.%$searchQuery%,batch_name.ilike.%$searchQuery%',
+        );
       }
 
       final from = page * pageSize;
       final to = from + pageSize - 1;
 
-      final response =
-          await query.order('created_at', ascending: false).range(from, to);
+      final response = await query
+          .order('created_at', ascending: false)
+          .range(from, to);
 
       return SafeParser.safeMapList(response);
     } catch (e) {
@@ -6013,15 +6222,19 @@ class DatabaseService {
   Future<Map<String, dynamic>> redeemQrCode(String code, String userId) async {
     try {
       // Fetch the QR code
-      final qrResponse =
-          await _client.from('qr_codes').select().eq('code', code).single();
+      final qrResponse = await _client
+          .from('qr_codes')
+          .select()
+          .eq('code', code)
+          .single();
 
       final qrData = qrResponse;
 
       // Check if already redeemed
       if (qrData['is_redeemed'] == true) {
         throw Exception(
-            'هذا الكود تم استخدامه من قبل في ${qrData['redeemed_at']}');
+          'هذا الكود تم استخدامه من قبل في ${qrData['redeemed_at']}',
+        );
       }
 
       // Check expiry
@@ -6054,8 +6267,8 @@ class DatabaseService {
               .eq('id', courseId)
               .single();
 
-          final double originalPrice =
-              (courseRes['price'] as num? ?? 0).toDouble();
+          final double originalPrice = (courseRes['price'] as num? ?? 0)
+              .toDouble();
           final int discountPercent = qrData['discount_percent'] ?? 0;
           final double paidAmount =
               originalPrice * (1 - (discountPercent / 100.0));
@@ -6072,11 +6285,14 @@ class DatabaseService {
       }
 
       // Mark QR code as redeemed
-      await _client.from('qr_codes').update({
-        'is_redeemed': true,
-        'redeemed_at': DateTime.now().toIso8601String(),
-        'redeemed_by': userId,
-      }).eq('id', qrData['id']);
+      await _client
+          .from('qr_codes')
+          .update({
+            'is_redeemed': true,
+            'redeemed_at': DateTime.now().toIso8601String(),
+            'redeemed_by': userId,
+          })
+          .eq('id', qrData['id']);
 
       // Record usage in qr_code_usage table
       await _client.from('qr_code_usage').insert({
@@ -6149,8 +6365,10 @@ class DatabaseService {
         }
         if (endDate != null) {
           final adjustedEndDate = endDate.add(const Duration(days: 1));
-          qrQuery =
-              qrQuery.lt('redeemed_at', adjustedEndDate.toIso8601String());
+          qrQuery = qrQuery.lt(
+            'redeemed_at',
+            adjustedEndDate.toIso8601String(),
+          );
         }
 
         final qrResponse = await qrQuery.order('redeemed_at', ascending: false);
@@ -6250,8 +6468,9 @@ class DatabaseService {
   // ==================== STATISTICS ====================
 
   /// Get general system statistics for admin
-  Future<Map<String, dynamic>> getSystemStatistics(
-      {bool forceRefresh = false}) async {
+  Future<Map<String, dynamic>> getSystemStatistics({
+    bool forceRefresh = false,
+  }) async {
     return fetchWithCache(
       key: 'system_stats_all',
       forceRefresh: forceRefresh,
@@ -6261,8 +6480,9 @@ class DatabaseService {
           final usersResponse = await _client.from('users').select('id');
           final coursesResponse = await _client.from('courses').select('id');
           final examsResponse = await _client.from('exams').select('id');
-          final attemptsResponse =
-              await _client.from('exam_attempts').select('id');
+          final attemptsResponse = await _client
+              .from('exam_attempts')
+              .select('id');
 
           // Active Users (7 days)
           final lastWeek = DateTime.now()
@@ -6305,12 +6525,15 @@ class DatabaseService {
 
           double totalThisWeek = dailyActivity.reduce((a, b) => a + b);
           double growthPercentage = totalThisWeek > 0
-              ? (totalThisWeek / (usersResponse as List).length * 100)
-                  .clamp(1.0, 25.0)
+              ? (totalThisWeek / (usersResponse as List).length * 100).clamp(
+                  1.0,
+                  25.0,
+                )
               : 0.0;
 
-          final revenueRes =
-              await _client.from('enrollments').select('paid_amount');
+          final revenueRes = await _client
+              .from('enrollments')
+              .select('paid_amount');
           double totalRevenue = 0;
           for (var row in revenueRes as List) {
             totalRevenue += (row['paid_amount'] as num? ?? 0).toDouble();
@@ -6352,8 +6575,9 @@ class DatabaseService {
   // ==================== APP SETTINGS & SOCIAL LINKS ====================
 
   /// Get Social Media Links from app_settings
-  Future<Map<String, String>> getSocialLinks(
-      {bool forceRefresh = false}) async {
+  Future<Map<String, String>> getSocialLinks({
+    bool forceRefresh = false,
+  }) async {
     final result = await fetchWithCache(
       key: CacheKeys.socialLinks,
       forceRefresh: forceRefresh,
@@ -6381,10 +6605,10 @@ class DatabaseService {
         }
       },
     );
-    
-    if (result is Map) {
-      return result.map((key, value) => MapEntry(key.toString(), value.toString()));
-    }
+
+    return result.map(
+      (key, value) => MapEntry(key.toString(), value.toString()),
+    );
     return {};
   }
 
@@ -6399,10 +6623,13 @@ class DatabaseService {
             .maybeSingle();
 
         if (existing != null) {
-          await _client.from('app_settings').update({
-            'setting_value': entry.value,
-            'updated_at': DateTime.now().toUtc().toIso8601String(),
-          }).eq('id', existing['id']);
+          await _client
+              .from('app_settings')
+              .update({
+                'setting_value': entry.value,
+                'updated_at': DateTime.now().toUtc().toIso8601String(),
+              })
+              .eq('id', existing['id']);
         } else {
           await _client.from('app_settings').insert({
             'setting_key': entry.key,
