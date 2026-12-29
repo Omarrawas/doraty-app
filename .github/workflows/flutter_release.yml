@@ -35,6 +35,12 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Patch legacy proguard-android.txt in plugins for AGP 9
+        shell: bash
+        run: |
+          grep -rl "proguard-android\.txt" "$HOME/.pub-cache/hosted/pub.dev" --include="build.gradle" --include="build.gradle.kts" \
+            | xargs -r sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" || true
+
       - name: Create .env file
         shell: bash
         env:
