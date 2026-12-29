@@ -30,10 +30,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId = "com.doraty.app"
         // Ensure minSdk is set from Flutter config and enable multidex for desugaring
@@ -48,8 +44,9 @@ android {
         create("release") {
             keyAlias = keystoreProperties["keyAlias"] as String? ?: "doraty_key"
             keyPassword = keystoreProperties["keyPassword"] as String? ?: "changeit"
-            storeFile = if (keystoreProperties["storeFile"] != null) {
-                rootProject.file(keystoreProperties["storeFile"])
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
+            storeFile = if (storeFilePath != null) {
+                rootProject.file(storeFilePath)
             } else {
                 file("key.jks")
             }
@@ -58,8 +55,9 @@ android {
         getByName("debug") {
             keyAlias = keystoreProperties["keyAlias"] as String? ?: "doraty_key"
             keyPassword = keystoreProperties["keyPassword"] as String? ?: "changeit"
-            storeFile = if (keystoreProperties["storeFile"] != null) {
-                rootProject.file(keystoreProperties["storeFile"])
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
+            storeFile = if (storeFilePath != null) {
+                rootProject.file(storeFilePath)
             } else {
                 file("key.jks")
             }
@@ -82,6 +80,12 @@ android {
 
 flutter {
     source = "../.."
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 dependencies {
