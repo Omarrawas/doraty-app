@@ -19,7 +19,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.doraty.app"
-    compileSdk = 35
+    compileSdk = 36
 
     ndkVersion = "28.2.13676358"
 
@@ -38,7 +38,7 @@ android {
         applicationId = "com.doraty.app"
         // Ensure minSdk is set from Flutter config and enable multidex for desugaring
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         multiDexEnabled = true
         versionCode = flutter.versionCode
         versionName = flutter.versionName
