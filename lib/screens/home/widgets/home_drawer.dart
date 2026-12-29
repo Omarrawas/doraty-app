@@ -579,7 +579,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 const SizedBox(height: 24),
                 _buildDialogOption(
                   context,
-                  icon: Icons.email_outlined,
+                  icon: const Icon(Icons.email_outlined, color: AppColors.primaryPurple, size: 20),
                   color: AppColors.primaryPurple,
                   title: _t(context, 'email_us'),
                   onTap: () async {
@@ -597,7 +597,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 const SizedBox(height: 12),
                 _buildDialogOption(
                   context,
-                  icon: FontAwesomeIcons.whatsapp,
+                  icon: const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.green, size: 20),
                   color: Colors.green,
                   title: _t(context, 'whatsapp_us'),
                   onTap: () async {
@@ -627,7 +627,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     );
   }
 
-  Widget _buildDialogOption(BuildContext context, {required IconData icon, required Color color, required String title, required VoidCallback onTap}) {
+  Widget _buildDialogOption(BuildContext context, {required Widget icon, required Color color, required String title, required VoidCallback onTap}) {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
     return Material(
       color: Colors.transparent,
@@ -643,7 +643,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
           ),
           child: Row(
             children: [
-              FaIcon(icon, color: color, size: 20),
+              icon,
               const SizedBox(width: 15),
               Text(title, style: TextStyle(
                 color: isDark ? Colors.white : Colors.black87,

@@ -470,7 +470,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       SizedBox(height: 24),
                       _buildSupportOption(
-                        icon: Icons.email_outlined,
+                        icon: Icon(Icons.email_outlined, color: AppColors.getTextColor(context), size: 24),
                         label: _t('email_us'),
                         onTap: () async {
                           final email = links['social_email'] ?? 'support@doraty.com';
@@ -486,7 +486,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       SizedBox(height: 12),
                       _buildSupportOption(
-                        icon: FontAwesomeIcons.whatsapp,
+                        icon: FaIcon(FontAwesomeIcons.whatsapp, color: AppColors.getTextColor(context), size: 24),
                         label: _t('whatsapp_us'),
                         onTap: () async {
                           String whatsapp = links['social_whatsapp'] ?? '+963931865704';
@@ -514,7 +514,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSupportOption({
-    required IconData icon,
+    required Widget icon,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -534,7 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.getTextColor(context), size: 24),
+              icon,
               SizedBox(width: 12),
               Expanded(
                 child: Text(

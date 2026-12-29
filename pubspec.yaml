@@ -22,7 +22,7 @@ dependencies:
   # UI Components
   cupertino_icons: ^1.0.2
   google_fonts: ^8.0.2
-  font_awesome_flutter: ^10.7.0
+  font_awesome_flutter: ^11.0.0
   flutter_svg: ^2.0.9
   cached_network_image: ^3.3.0
   flutter_rating_bar: ^4.0.1
@@ -88,7 +88,7 @@ dependencies:
   audioplayers: ^6.5.1
   
   # Rich Text Editor
-  flutter_quill: ^11.5.0
+  flutter_quill: ^11.5.1
   vsc_quill_delta_to_html: ^1.0.5
   flutter_quill_delta_from_html: ^1.0.0+4
   
