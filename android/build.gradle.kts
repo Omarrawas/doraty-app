@@ -14,6 +14,12 @@ allprojects {
             force("androidx.activity:activity:1.10.0")
             force("androidx.activity:activity-ktx:1.10.0")
             force("androidx.navigationevent:navigationevent-android:1.0.0")
+            force("androidx.datastore:datastore:1.2.1")
+            force("androidx.datastore:datastore-android:1.2.1")
+            force("androidx.datastore:datastore-core:1.2.1")
+            force("androidx.datastore:datastore-core-android:1.2.1")
+            force("androidx.datastore:datastore-preferences:1.2.1")
+            force("androidx.datastore:datastore-preferences-android:1.2.1")
         }
     }
 }
